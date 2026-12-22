@@ -1,0 +1,38 @@
+name: "Docker (GHCR, /webmail subpath)"
+
+# Fork-specific: same upstream image, built with a baked-in basePath so it can
+# be served from https://d-mail.restart.org.cn/webmail instead of a hostname.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths: [".github/workflows/subpath-image.yml"]
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GHCR_PAT || github.token }}
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          build-args: |
+            NEXT_PUBLIC_BASE_PATH=/webmail
+            NEXT_PUBLIC_LOCALE_PREFIX=always
+          tags: |
+            ghcr.io/preca-hoshino/webmail:subpath
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
